@@ -1,0 +1,19 @@
+[
+  {
+    "origin": ["http://localhost:8081", "http://localhost:19006", "http://localhost:19000"],
+    "method": ["GET", "HEAD", "PUT", "POST", "DELETE", "OPTIONS"],
+    "maxAgeSeconds": 3600,
+    "responseHeader": [
+      "Content-Type",
+      "Authorization",
+      "Content-Length",
+      "x-goog-resumable",
+      "x-goog-upload-protocol",
+      "x-goog-upload-command",
+      "x-goog-upload-header-content-length",
+      "x-goog-upload-header-content-type",
+      "x-firebase-storage-version",
+      "x-firebase-storage-xsrftoken"
+    ]
+  }
+]
