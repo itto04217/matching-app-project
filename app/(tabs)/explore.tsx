@@ -74,7 +74,6 @@ export default function ExploreScreen() {
         setCurrentUserData(data);
         setMeetNearby(!!data.meetNearby);
         
-        // すでに機能がONになっている場合は自動的に位置情報を更新して探す
         if (data.meetNearby) {
           await getCurrentLocationAndUpdate(uid);
         } else {
@@ -111,7 +110,6 @@ export default function ExploreScreen() {
         return;
       }
 
-      // 現在地の測位
       let location = await Location.getCurrentPositionAsync({
         accuracy: Location.Accuracy.Balanced
       });
@@ -129,8 +127,6 @@ export default function ExploreScreen() {
 
   const updateLocationAndFetch = async (uid: string, lat: number, lng: number) => {
     try {
-      console.log(`[Explore Debug] 自分の位置情報: 緯度=${lat}, 経度=${lng}`);
-      // 1. 自身の位置情報と meetNearby フラグを更新
       await updateDoc(doc(db, "users", uid), {
         meetNearby: true,
         latitude: lat,
@@ -138,53 +134,35 @@ export default function ExploreScreen() {
         locationUpdatedAt: serverTimestamp(),
       });
 
-      // 2. 自分が既にスワイプした相手のIDを取得
       const swipeQuery = query(collection(db, "swipes"), where("fromUserId", "==", uid));
       const swipeSnapshot = await getDocs(swipeQuery);
       const judgedUserIds = swipeSnapshot.docs.map(doc => doc.data().toUserId);
-      console.log(`[Explore Debug] 自分が既にスワイプした相手の数: ${judgedUserIds.length}人 (IDリスト: ${JSON.stringify(judgedUserIds)})`);
 
-      // 3. 他の「近くの人と会う」がONのユーザーを取得
       const usersQuery = query(collection(db, "users"), where("meetNearby", "==", true));
       const querySnapshot = await getDocs(usersQuery);
-      console.log(`[Explore Debug] Firestore上で meetNearby=true の総ユーザー数: ${querySnapshot.size}人`);
 
       const list: any[] = [];
       querySnapshot.docs.forEach((userDoc) => {
         const uId = userDoc.id;
         const uData = userDoc.data();
 
-        if (uId === uid) {
-          console.log(`[Explore Debug] ユーザー ${uData.name || uId} (ID: ${uId}) は自分自身のため除外`);
-          return;
-        }
+        if (uId === uid) return;
 
         const alreadySwiped = judgedUserIds.includes(uId);
-        console.log(`[Explore Debug] 相手ユーザー判定: 名前=${uData.name || '未設定'}, ID=${uId}`);
-        console.log(`  - 既にスワイプ済みか？: ${alreadySwiped ? 'はい' : 'いいえ'}`);
-        console.log(`  - 位置情報が存在するか？: 緯度=${uData.latitude}, 経度=${uData.longitude}`);
 
         if (uData.name && !alreadySwiped) {
           if (uData.latitude !== undefined && uData.longitude !== undefined) {
             const partnerLat = Number(uData.latitude);
             const partnerLng = Number(uData.longitude);
             const dist = getDistance(lat, lng, partnerLat, partnerLng);
-            console.log(`  - 計算された距離: ${dist.toFixed(2)} km`);
             if (dist <= 5) {
-              console.log(`  => 半径5km以内のためリストに追加！`);
               list.push({
                 id: uId,
                 distance: dist.toFixed(1),
                 ...uData
               });
-            } else {
-              console.log(`  => 5kmより遠いため除外`);
             }
-          } else {
-            console.log(`  => 相手の位置情報がありません`);
           }
-        } else {
-          console.log(`  => 名前が無いか、既にスワイプ済みのために除外`);
         }
       });
 
@@ -198,7 +176,6 @@ export default function ExploreScreen() {
     }
   };
 
-  // トグルスイッチのハンドリング
   const handleToggleSwitch = async (value: boolean) => {
     setMeetNearby(value);
     if (!user) return;
@@ -220,15 +197,11 @@ export default function ExploreScreen() {
     }
   };
 
-  // LIKE / NOPE のボタン操作
   const handleAction = async (isLike: boolean) => {
     const targetUser = nearbyUsers[currentIndex];
     if (!user || !targetUser) return;
 
-    console.log(`近くの人判定: ${user.uid} -> ${targetUser.id} (${isLike ? 'LIKE' : 'NOPE'})`);
-
     try {
-      // 1. swipesコレクションに登録
       await addDoc(collection(db, "swipes"), {
         fromUserId: user.uid,
         toUserId: targetUser.id,
@@ -236,7 +209,6 @@ export default function ExploreScreen() {
         timestamp: serverTimestamp(),
       });
 
-      // 2. LIKEの場合、相手のLIKEが存在するか確認
       if (isLike) {
         const q = query(
           collection(db, "swipes"),
@@ -247,71 +219,43 @@ export default function ExploreScreen() {
         const querySnapshot = await getDocs(q);
 
         if (!querySnapshot.empty) {
-          console.log("💖 マッチング成立しました！");
           setMatchedPartner(targetUser);
           setShowMatchModal(true);
 
-          // matchesドキュメント作成
           await addDoc(collection(db, "matches"), {
             members: [user.uid, targetUser.id],
             timestamp: serverTimestamp(),
           });
 
-          // プッシュ通知
-          if (targetUser.pushToken) {
-            sendPushNotification(targetUser.pushToken, currentUserData?.name || '誰か');
-          } else {
-            sendPushNotification(null, currentUserData?.name || '誰か');
-          }
+          sendPushNotification(targetUser.pushToken || null, currentUserData?.name || '誰か');
         }
       }
     } catch (error) {
       console.error("Error processing nearby action:", error);
       Alert.alert("エラー", "判定の処理中にエラーが発生しました。");
     } finally {
-      // 次のユーザーに進める
       setCurrentIndex(prev => prev + 1);
     }
   };
 
-  // 通知送信ロジック
   const sendPushNotification = async (expoPushToken: string | null, myName: string) => {
     const title = '💖 近くの人とマッチング成立！';
     const body = `${myName}さんとマッチしました！メッセージを送りましょう。`;
 
     if (!expoPushToken || Platform.OS === 'web' || !Device.isDevice) {
-      if (Platform.OS === 'web') {
-        alert(`🔔 通知: ${title}\n${body}`);
-        return;
+      if (Platform.OS !== 'web') {
+        await Notifications.scheduleNotificationAsync({
+          content: { title, body, sound: 'default', data: { screen: 'matches' } },
+          trigger: null,
+        });
       }
-      await Notifications.scheduleNotificationAsync({
-        content: {
-          title,
-          body,
-          sound: 'default',
-          data: { screen: 'matches' },
-        },
-        trigger: null,
-      });
       return;
     }
 
-    const message = {
-      to: expoPushToken,
-      sound: 'default',
-      title,
-      body,
-      data: { screen: 'matches' },
-    };
-
     await fetch('https://exp.host/--/api/v2/push/send', {
       method: 'POST',
-      headers: {
-        Accept: 'application/json',
-        'Accept-encoding': 'gzip, deflate',
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(message),
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ to: expoPushToken, sound: 'default', title, body, data: { screen: 'matches' } }),
     });
   };
 
@@ -382,6 +326,7 @@ export default function ExploreScreen() {
         <View style={styles.cardContainer}>
           <Text style={styles.alertText}>🚨 半径5km以内にユーザーが見つかりました！</Text>
           
+          {/* ★ カード情報（新項目を反映） */}
           <View style={styles.card}>
             <Image
               source={{ uri: currentNearbyUser?.photoURL || DEFAULT_IMAGE }}
@@ -392,23 +337,39 @@ export default function ExploreScreen() {
             </View>
 
             <ScrollView style={styles.cardInfoScroll} showsVerticalScrollIndicator={false}>
-              <Text style={styles.cardName}>
-                {currentNearbyUser?.name}{' '}
-                <Text style={styles.cardAge}>
-                  {currentNearbyUser?.age ? `${currentNearbyUser?.age}歳` : ''}
+              <View style={styles.nameRow}>
+                <Text style={styles.cardName}>
+                  {currentNearbyUser?.name}{' '}
+                  <Text style={styles.cardAge}>
+                    {currentNearbyUser?.age ? `${currentNearbyUser?.age}歳` : ''}
+                  </Text>
                 </Text>
+                {currentNearbyUser?.mbti && (
+                  <View style={styles.mbtiBadge}>
+                    <Text style={styles.mbtiBadgeText}>🧠 {currentNearbyUser.mbti}</Text>
+                  </View>
+                )}
+              </View>
+
+              <Text style={styles.cardRole}>
+                📍 {currentNearbyUser?.role || '未設定'} {currentNearbyUser?.area ? `(${currentNearbyUser.area})` : ''}
               </Text>
-              <Text style={styles.cardRole}>📍 {currentNearbyUser?.role || '未設定'}</Text>
               
+              {currentNearbyUser?.favoriteMusic && (
+                <Text style={styles.cardSubText}>🎵 音楽: {currentNearbyUser.favoriteMusic}</Text>
+              )}
+              {currentNearbyUser?.favoriteGames && (
+                <Text style={styles.cardSubText}>🎮 ゲーム: {currentNearbyUser.favoriteGames}</Text>
+              )}
               {currentNearbyUser?.hobby && (
-                <Text style={styles.cardSubText}>🎨 趣味: {currentNearbyUser?.hobby}</Text>
+                <Text style={styles.cardSubText}>🎨 趣味: {currentNearbyUser.hobby}</Text>
               )}
               {currentNearbyUser?.favoritePlace && (
-                <Text style={styles.cardSubText}>🏝️ 好きな場所: {currentNearbyUser?.favoritePlace}</Text>
+                <Text style={styles.cardSubText}>🏝️ 行く場所: {currentNearbyUser.favoritePlace}</Text>
               )}
               {currentNearbyUser?.message && (
                 <View style={styles.messageBubble}>
-                  <Text style={styles.messageText}>{currentNearbyUser?.message}</Text>
+                  <Text style={styles.messageText}>{currentNearbyUser.message}</Text>
                 </View>
               )}
             </ScrollView>
@@ -501,16 +462,19 @@ const styles = StyleSheet.create({
   cardContainer: { flex: 1, alignItems: 'center' },
   alertText: { fontSize: 16, fontWeight: 'bold', color: '#ff4b67', marginBottom: 12, textAlign: 'center' },
   card: { width: '100%', flex: 1, backgroundColor: '#fff', borderRadius: 20, overflow: 'hidden', elevation: 5, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 10, marginBottom: 20 },
-  cardImage: { width: '100%', height: '50%', minHeight: 200, backgroundColor: '#eee' },
+  cardImage: { width: '100%', height: '45%', minHeight: 180, backgroundColor: '#eee' },
   distanceBadge: { position: 'absolute', top: 15, right: 15, backgroundColor: 'rgba(0, 0, 0, 0.6)', paddingVertical: 6, paddingHorizontal: 12, borderRadius: 15 },
   distanceBadgeText: { color: '#fff', fontSize: 12, fontWeight: 'bold' },
   cardInfoScroll: { padding: 15 },
+  nameRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   cardName: { fontSize: 24, fontWeight: 'bold', color: '#333' },
   cardAge: { fontSize: 20, fontWeight: 'normal', color: '#666' },
+  mbtiBadge: { backgroundColor: '#ffe3e8', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 10 },
+  mbtiBadgeText: { color: '#ff4b67', fontWeight: 'bold', fontSize: 12 },
   cardRole: { fontSize: 14, color: '#ff4b67', marginTop: 4, fontWeight: '600' },
-  cardSubText: { fontSize: 14, color: '#555', marginTop: 6 },
+  cardSubText: { fontSize: 13, color: '#555', marginTop: 5 },
   messageBubble: { backgroundColor: '#f1f3f5', padding: 10, borderRadius: 12, marginTop: 10, marginBottom: 20 },
-  messageText: { fontSize: 14, color: '#444', fontStyle: 'italic' },
+  messageText: { fontSize: 13, color: '#444', fontStyle: 'italic' },
   actionContainer: { flexDirection: 'row', gap: 40, justifyContent: 'center', alignItems: 'center', marginBottom: 20 },
   circleButton: { width: 70, height: 70, borderRadius: 35, justifyContent: 'center', alignItems: 'center', elevation: 3, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 5 },
   iconText: { fontSize: 24, color: '#fff', fontWeight: 'bold' },

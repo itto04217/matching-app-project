@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
-import React, { useCallback, useState } from 'react'; // ★ useCallback を追加
+import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { auth, db } from '../../firebaseConfig';
 
@@ -10,7 +10,6 @@ export default function MatchesScreen() {
   const [loading, setLoading] = useState(true);
   const [matchedUsers, setMatchedUsers] = useState<any[]>([]);
 
-  // ★ useEffect から useFocusEffect に書き換え
   useFocusEffect(
     useCallback(() => {
       const currentUser = auth.currentUser;
@@ -25,7 +24,6 @@ export default function MatchesScreen() {
   const fetchMatches = async (currentUid: string) => {
     try {
       setLoading(true);
-      // ① matches コレクションから、自分のUIDが「members」に含まれるデータを取得
       const q = query(
         collection(db, "matches"),
         where("members", "array-contains", currentUid)
@@ -34,17 +32,16 @@ export default function MatchesScreen() {
 
       const userPromises = querySnapshot.docs.map(async (matchDoc) => {
         const data = matchDoc.data();
-        // ② members配列から「相手のUID」を特定する
         const partnerUid = data.members.find((id: string) => id !== currentUid);
 
         if (partnerUid) {
-          // ③ 相手のUIDを使って、usersコレクションから詳細情報（名前・写真）を取ってくる
           const userDoc = await getDoc(doc(db, "users", partnerUid));
           if (userDoc.exists()) {
             return {
               id: userDoc.id,
               matchId: matchDoc.id,
-              ...userDoc.data()
+              ...userDoc.data(),
+              lastMessage: data.lastMessage || '',
             };
           }
         }
