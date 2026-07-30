@@ -182,6 +182,37 @@ export default function HomeScreen() {
   const [undoing, setUndoing] =
     useState(false);
 
+  // 絞り込み前の全ユーザー（フィルタ適用のたびに参照する）
+  const [allUsers, setAllUsers] =
+    useState<any[]>([]);
+
+  const [
+    showFilterModal,
+    setShowFilterModal,
+  ] = useState(false);
+
+  const [
+    filterMinAge,
+    setFilterMinAge,
+  ] = useState('');
+
+  const [
+    filterMaxAge,
+    setFilterMaxAge,
+  ] = useState('');
+
+  const [filterRole, setFilterRole] =
+    useState('');
+
+  const [filterHobby, setFilterHobby] =
+    useState('');
+
+  const [filterArea, setFilterArea] =
+    useState('');
+
+  const [filterMbti, setFilterMbti] =
+    useState<string[]>([]);
+
   const translateX =
     useSharedValue(0);
 
@@ -192,6 +223,7 @@ export default function HomeScreen() {
         async (currentUser) => {
           setCurrentIndex(0);
           setUsers([]);
+          setAllUsers([]);
           setLastSwipe(null);
           setUser(currentUser);
 
@@ -282,6 +314,124 @@ export default function HomeScreen() {
       }
     };
 
+  // 現在の絞り込み条件をユーザーリストに適用する
+  const applyFilters = (
+    baseList: any[]
+  ) => {
+    const min = filterMinAge
+      ? parseInt(filterMinAge, 10)
+      : null;
+
+    const max = filterMaxAge
+      ? parseInt(filterMaxAge, 10)
+      : null;
+
+    const role = filterRole
+      .trim()
+      .toLowerCase();
+
+    const hobby = filterHobby
+      .trim()
+      .toLowerCase();
+
+    const area = filterArea
+      .trim()
+      .toLowerCase();
+
+    return baseList.filter((item) => {
+      const ageNum = Number(item.age);
+
+      if (
+        min !== null &&
+        (isNaN(ageNum) || ageNum < min)
+      ) {
+        return false;
+      }
+
+      if (
+        max !== null &&
+        (isNaN(ageNum) || ageNum > max)
+      ) {
+        return false;
+      }
+
+      if (
+        role &&
+        !(item.role || '')
+          .toLowerCase()
+          .includes(role)
+      ) {
+        return false;
+      }
+
+      if (
+        hobby &&
+        !(item.hobby || '')
+          .toLowerCase()
+          .includes(hobby)
+      ) {
+        return false;
+      }
+
+      if (
+        area &&
+        !(item.area || '')
+          .toLowerCase()
+          .includes(area)
+      ) {
+        return false;
+      }
+
+      if (
+        filterMbti.length > 0 &&
+        !filterMbti.includes(item.mbti)
+      ) {
+        return false;
+      }
+
+      return true;
+    });
+  };
+
+  const activeFilterCount =
+    (filterMinAge ? 1 : 0) +
+    (filterMaxAge ? 1 : 0) +
+    (filterRole.trim() ? 1 : 0) +
+    (filterHobby.trim() ? 1 : 0) +
+    (filterArea.trim() ? 1 : 0) +
+    (filterMbti.length > 0 ? 1 : 0);
+
+  const handleApplyFilters = () => {
+    setUsers(applyFilters(allUsers));
+    setCurrentIndex(0);
+    setLastSwipe(null);
+    setShowFilterModal(false);
+  };
+
+  const handleResetFilters = () => {
+    setFilterMinAge('');
+    setFilterMaxAge('');
+    setFilterRole('');
+    setFilterHobby('');
+    setFilterArea('');
+    setFilterMbti([]);
+    setUsers(allUsers);
+    setCurrentIndex(0);
+    setLastSwipe(null);
+  };
+
+  const toggleFilterMbti = (
+    value: string
+  ) => {
+    setFilterMbti((previous) =>
+      previous.includes(value)
+        ? previous.filter(
+            (item) => item !== value
+          )
+        : [...previous, value]
+    );
+  };
+
   const fetchUsers = async () => {
     if (!auth.currentUser) {
       return;
@@ -327,7 +477,8 @@ export default function HomeScreen() {
               !!userItem.name
           );
 
-      setUsers(userList);
+      setAllUsers(userList);
+      setUsers(applyFilters(userList));
       setCurrentIndex(0);
     } catch (error) {
       console.error(
@@ -991,6 +1142,262 @@ export default function HomeScreen() {
     </Modal>
   );
 
+  const renderFilterModal = () => (
+    <Modal
+      visible={showFilterModal}
+      transparent
+      animationType="slide"
+      onRequestClose={() =>
+        setShowFilterModal(false)
+      }
+    >
+      <View style={styles.modalOverlay}>
+        <View style={styles.filterCard}>
+          <View
+            style={styles.filterHeader}
+          >
+            <Text
+              style={styles.filterTitle}
+            >
+              絞り込み
+            </Text>
+
+            <TouchableOpacity
+              style={styles.closeButton}
+              onPress={() =>
+                setShowFilterModal(false)
+              }
+            >
+              <Text
+                style={
+                  styles.closeButtonText
+                }
+              >
+                ✕
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          <ScrollView
+            style={styles.modalScroll}
+            showsVerticalScrollIndicator={
+              false
+            }
+            keyboardShouldPersistTaps="handled"
+          >
+            <View
+              style={
+                styles.filterContent
+              }
+            >
+              <Text
+                style={
+                  styles.filterLabel
+                }
+              >
+                年齢
+              </Text>
+
+              <View
+                style={styles.ageRow}
+              >
+                <TextInput
+                  style={[
+                    styles.input,
+                    styles.ageInput,
+                  ]}
+                  placeholder="最小"
+                  placeholderTextColor="#666"
+                  value={filterMinAge}
+                  onChangeText={
+                    setFilterMinAge
+                  }
+                  keyboardType="numeric"
+                />
+
+                <Text
+                  style={
+                    styles.ageSeparator
+                  }
+                >
+                  〜
+                </Text>
+
+                <TextInput
+                  style={[
+                    styles.input,
+                    styles.ageInput,
+                  ]}
+                  placeholder="最大"
+                  placeholderTextColor="#666"
+                  value={filterMaxAge}
+                  onChangeText={
+                    setFilterMaxAge
+                  }
+                  keyboardType="numeric"
+                />
+              </View>
+
+              <Text
+                style={
+                  styles.filterLabel
+                }
+              >
+                MBTI（複数選択可）
+              </Text>
+
+              <View
+                style={
+                  styles.mbtiContainer
+                }
+              >
+                {MBTI_OPTIONS.map(
+                  (item) => (
+                    <TouchableOpacity
+                      key={item}
+                      style={[
+                        styles.mbtiChip,
+                        filterMbti.includes(
+                          item
+                        ) &&
+                          styles.mbtiChipSelected,
+                      ]}
+                      onPress={() =>
+                        toggleFilterMbti(
+                          item
+                        )
+                      }
+                    >
+                      <Text
+                        style={[
+                          styles.mbtiChipText,
+                          filterMbti.includes(
+                            item
+                          ) &&
+                            styles.mbtiChipTextSelected,
+                        ]}
+                      >
+                        {item}
+                      </Text>
+                    </TouchableOpacity>
+                  )
+                )}
+              </View>
+
+              <Text
+                style={
+                  styles.filterLabel
+                }
+              >
+                役割・肩書き
+              </Text>
+
+              <TextInput
+                style={styles.input}
+                placeholder="例：大学生、エンジニア"
+                placeholderTextColor="#666"
+                value={filterRole}
+                onChangeText={
+                  setFilterRole
+                }
+              />
+
+              <Text
+                style={
+                  styles.filterLabel
+                }
+              >
+                趣味
+              </Text>
+
+              <TextInput
+                style={styles.input}
+                placeholder="例：ドライブ、カフェ巡り"
+                placeholderTextColor="#666"
+                value={filterHobby}
+                onChangeText={
+                  setFilterHobby
+                }
+              />
+
+              <Text
+                style={
+                  styles.filterLabel
+                }
+              >
+                エリア
+              </Text>
+
+              <TextInput
+                style={styles.input}
+                placeholder="例：那覇周辺、北谷"
+                placeholderTextColor="#666"
+                value={filterArea}
+                onChangeText={
+                  setFilterArea
+                }
+              />
+            </View>
+          </ScrollView>
+
+          <View style={styles.filterFooter}>
+            <TouchableOpacity
+              style={
+                styles.resetFilterButton
+              }
+              onPress={
+                handleResetFilters
+              }
+            >
+              <Text
+                style={
+                  styles.resetFilterButtonText
+                }
+              >
+                リセット
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={
+                styles.applyFilterButton
+              }
+              onPress={
+                handleApplyFilters
+              }
+            >
+              <Text
+                style={
+                  styles.applyFilterButtonText
+                }
+              >
+                この条件で表示
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+
+  const renderFilterButton = () => (
+    <TouchableOpacity
+      style={styles.filterButton}
+      onPress={() =>
+        setShowFilterModal(true)
+      }
+    >
+      <Text
+        style={styles.filterButtonText}
+      >
+        ⚙️ 絞り込み
+        {activeFilterCount > 0
+          ? ` (${activeFilterCount})`
+          : ''}
+      </Text>
+    </TouchableOpacity>
+  );
+
   if (loading) {
     return (
       <View style={styles.container}>
@@ -1332,8 +1739,14 @@ export default function HomeScreen() {
         <Text
           style={styles.noUsersText}
         >
-          新しいユーザーはいません。
+          {activeFilterCount > 0
+            ? '条件に合うユーザーはいません。'
+            : '新しいユーザーはいません。'}
         </Text>
+
+        {renderFilterButton()}
+
+        <View style={{ height: 12 }} />
 
         <TouchableOpacity
           style={[
@@ -1371,6 +1784,7 @@ export default function HomeScreen() {
         </TouchableOpacity>
 
         {renderMatchModal()}
+        {renderFilterModal()}
       </View>
     );
   }
@@ -1386,6 +1800,10 @@ export default function HomeScreen() {
         <Text style={styles.header}>
           ログイン中：{user.email}
         </Text>
+
+        <View style={styles.topBar}>
+          {renderFilterButton()}
+        </View>
 
         <View
           style={styles.cardContainer}
@@ -2032,6 +2450,7 @@ export default function HomeScreen() {
         </Modal>
 
         {renderMatchModal()}
+        {renderFilterModal()}
       </View>
     </GestureHandlerRootView>
   );
@@ -2608,5 +3027,123 @@ const styles = StyleSheet.create({
     fontSize: 14,
     textDecorationLine:
       'underline',
+  },
+
+  topBar: {
+    position: 'absolute',
+    top: 55,
+    right: 20,
+    zIndex: 10,
+  },
+
+  filterButton: {
+    backgroundColor: '#fff',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#ff4b67',
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+  },
+
+  filterButtonText: {
+    color: '#ff4b67',
+    fontWeight: 'bold',
+    fontSize: 14,
+  },
+
+  filterCard: {
+    height: '85%',
+    backgroundColor: '#fff',
+    borderTopLeftRadius: 25,
+    borderTopRightRadius: 25,
+    overflow: 'hidden',
+  },
+
+  filterHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 18,
+    borderBottomWidth: 1,
+    borderBottomColor: '#eee',
+  },
+
+  filterTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#222',
+  },
+
+  filterContent: {
+    padding: 20,
+  },
+
+  filterLabel: {
+    fontSize: 15,
+    color: '#222',
+    fontWeight: '700',
+    marginBottom: 8,
+    marginTop: 6,
+  },
+
+  ageRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 6,
+  },
+
+  ageInput: {
+    flex: 1,
+    marginBottom: 0,
+  },
+
+  ageSeparator: {
+    marginHorizontal: 12,
+    fontSize: 16,
+    color: '#666',
+  },
+
+  filterFooter: {
+    flexDirection: 'row',
+    gap: 12,
+    padding: 15,
+    backgroundColor: '#fff',
+    borderTopWidth: 1,
+    borderTopColor: '#eee',
+  },
+
+  resetFilterButton: {
+    flex: 1,
+    height: 50,
+    borderRadius: 25,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1.5,
+    borderColor: '#ff4b67',
+  },
+
+  resetFilterButtonText: {
+    color: '#ff4b67',
+    fontSize: 15,
+    fontWeight: 'bold',
+  },
+
+  applyFilterButton: {
+    flex: 2,
+    height: 50,
+    borderRadius: 25,
+    backgroundColor: '#ff4b67',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  applyFilterButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: 'bold',
   },
 });
