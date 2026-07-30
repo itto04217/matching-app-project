@@ -795,7 +795,7 @@ const styles = StyleSheet.create({
   },
 
   imagePickerText: {
-    color: '#d92f4c',
+    color: '#ff4b67',
     fontWeight: 'bold',
     fontSize: 14,
   },
@@ -803,7 +803,7 @@ const styles = StyleSheet.create({
   sectionHeader: {
     fontSize: 17,
     fontWeight: 'bold',
-    color: '#d92f4c',
+    color: '#ff4b67',
     marginTop: 16,
     marginBottom: 5,
   },

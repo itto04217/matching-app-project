@@ -496,8 +496,8 @@ export default function ExploreScreen() {
         <Switch
           value={meetNearby}
           onValueChange={handleToggleSwitch}
-          trackColor={{ false: '#767577', true: '#ffb3bc' }}
-          thumbColor={meetNearby ? '#ff4b67' : '#f4f3f4'}
+          trackColor={{ false: '#D9DCE1', true: '#9FE3DB' }}
+          thumbColor={meetNearby ? '#12B5A6' : '#f4f3f4'}
         />
       </View>
 
@@ -509,8 +509,13 @@ export default function ExploreScreen() {
         </View>
       ) : !meetNearby ? (
         <View style={styles.subCenter}>
+          <View style={styles.emptyIconCircle}>
+            <Text style={styles.emptyIcon}>📍</Text>
+          </View>
+          <Text style={styles.emptyTitle}>近くの人を探そう</Text>
           <Text style={styles.emptyText}>
-            「近くの人と会う」機能をONにして、身近なユーザーを見つけましょう！
+            上のスイッチをONにすると、{'\n'}
+            半径5km以内にいるユーザーが表示されます。
           </Text>
         </View>
       ) : !hasNearbyUser ? (
@@ -667,7 +672,10 @@ const styles = StyleSheet.create({
   switchLabel: { fontSize: 16, fontWeight: 'bold', color: '#333', marginBottom: 4 },
   switchDesc: { fontSize: 12, color: '#777', lineHeight: 16 },
   loadingText: { marginTop: 15, fontSize: 14, color: '#666', textAlign: 'center' },
-  emptyText: { fontSize: 16, color: '#888', textAlign: 'center', lineHeight: 24 },
+  emptyIconCircle: { width: 96, height: 96, borderRadius: 48, backgroundColor: '#DFF6F2', justifyContent: 'center', alignItems: 'center', marginBottom: 22 },
+  emptyIcon: { fontSize: 42 },
+  emptyTitle: { fontSize: 18, fontWeight: 'bold', color: '#1F2430', marginBottom: 10 },
+  emptyText: { fontSize: 14, color: '#8A94A6', textAlign: 'center', lineHeight: 22 },
   refreshButton: { marginTop: 20, backgroundColor: '#ff4b67', paddingVertical: 12, paddingHorizontal: 24, borderRadius: 25 },
   refreshButtonText: { color: '#fff', fontWeight: 'bold', fontSize: 16 },
   cardContainer: { flex: 1, alignItems: 'center' },

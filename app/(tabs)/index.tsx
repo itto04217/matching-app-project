@@ -1411,66 +1411,76 @@ export default function HomeScreen() {
 
   if (!user) {
     return (
-      <View style={styles.container}>
-        <Text style={styles.title}>
-          Link U
-        </Text>
+      <View style={styles.authContainer}>
+        <View style={styles.authInner}>
+          <View style={styles.brandBlock}>
+            <Text style={styles.brandMark}>
+              Link{' '}
+              <Text
+                style={styles.brandMarkAccent}
+              >
+                U
+              </Text>
+            </Text>
 
-        <TextInput
-          style={styles.input}
-          placeholder="Email"
-          placeholderTextColor="#666"
-          value={email}
-          onChangeText={setEmail}
-          autoCapitalize="none"
-          keyboardType="email-address"
-        />
+            <Text style={styles.brandTagline}>
+              同じ地元・キャンパスで、{'\n'}
+              気の合う人とつながろう。
+            </Text>
+          </View>
 
-        <TextInput
-          style={styles.input}
-          placeholder="Password"
-          placeholderTextColor="#666"
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry
-        />
+          <TextInput
+            style={styles.authInput}
+            placeholder="メールアドレス"
+            placeholderTextColor="#9AA0AA"
+            value={email}
+            onChangeText={setEmail}
+            autoCapitalize="none"
+            keyboardType="email-address"
+          />
 
-        <TouchableOpacity
-          style={styles.mainButton}
-          onPress={handleLogin}
-        >
-          <Text
-            style={styles.buttonText}
+          <TextInput
+            style={styles.authInput}
+            placeholder="パスワード"
+            placeholderTextColor="#9AA0AA"
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+          />
+
+          <TouchableOpacity
+            style={styles.authPrimaryButton}
+            onPress={handleLogin}
           >
-            ログイン
-          </Text>
-        </TouchableOpacity>
+            <Text
+              style={styles.authPrimaryText}
+            >
+              ログイン
+            </Text>
+          </TouchableOpacity>
 
-        <TouchableOpacity
-          style={styles.subButton}
-          onPress={handleSignUp}
-        >
-          <Text
-            style={styles.buttonText}
+          <TouchableOpacity
+            style={styles.authSecondaryButton}
+            onPress={handleSignUp}
           >
-            新規登録
-          </Text>
-        </TouchableOpacity>
+            <Text
+              style={styles.authSecondaryText}
+            >
+              新規登録
+            </Text>
+          </TouchableOpacity>
 
-        <TouchableOpacity
-          style={styles.resetButton}
-          onPress={
-            handlePasswordReset
-          }
-        >
-          <Text
-            style={
-              styles.resetButtonText
-            }
+          <TouchableOpacity
+            style={styles.authResetButton}
+            onPress={handlePasswordReset}
           >
-            パスワードを忘れた方はこちら
-          </Text>
-        </TouchableOpacity>
+            <Text
+              style={styles.authResetText}
+            >
+              パスワードを忘れた方はこちら
+            </Text>
+          </TouchableOpacity>
+        </View>
       </View>
     );
   }
@@ -1797,11 +1807,14 @@ export default function HomeScreen() {
       style={{ flex: 1 }}
     >
       <View style={styles.container}>
-        <Text style={styles.header}>
-          ログイン中：{user.email}
-        </Text>
-
         <View style={styles.topBar}>
+          <Text style={styles.wordmark}>
+            Link{' '}
+            <Text style={styles.wordmarkAccent}>
+              U
+            </Text>
+          </Text>
+
           {renderFilterButton()}
         </View>
 
@@ -2070,7 +2083,7 @@ export default function HomeScreen() {
             }}
           >
             <Text
-              style={styles.iconText}
+              style={styles.nopeIcon}
             >
               ✕
             </Text>
@@ -2123,19 +2136,6 @@ export default function HomeScreen() {
             </Text>
           </TouchableOpacity>
         </View>
-
-        <TouchableOpacity
-          onPress={() =>
-            auth.signOut()
-          }
-          style={styles.logoutLink}
-        >
-          <Text
-            style={styles.logoutText}
-          >
-            ログアウト
-          </Text>
-        </TouchableOpacity>
 
         <Modal
           visible={
@@ -2488,11 +2488,114 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
 
-  header: {
-    position: 'absolute',
-    top: 60,
-    fontSize: 12,
-    color: '#777',
+  wordmark: {
+    fontSize: 22,
+    fontWeight: '800',
+    color: '#1F2430',
+    letterSpacing: 0.5,
+  },
+
+  wordmarkAccent: {
+    color: '#ff4b67',
+  },
+
+  authContainer: {
+    flex: 1,
+    backgroundColor: '#f8f9fa',
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+  },
+
+  authInner: {
+    width: '100%',
+  },
+
+  brandBlock: {
+    alignItems: 'center',
+    marginBottom: 40,
+  },
+
+  brandMark: {
+    fontSize: 46,
+    fontWeight: '800',
+    color: '#1F2430',
+    letterSpacing: 0.5,
+  },
+
+  brandMarkAccent: {
+    color: '#ff4b67',
+  },
+
+  brandTagline: {
+    marginTop: 14,
+    fontSize: 15,
+    lineHeight: 23,
+    color: '#3A414D',
+    textAlign: 'center',
+  },
+
+  authInput: {
+    width: '100%',
+    height: 54,
+    backgroundColor: '#fff',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#E3E6EA',
+    paddingHorizontal: 18,
+    fontSize: 16,
+    color: '#111',
+    marginBottom: 14,
+  },
+
+  authPrimaryButton: {
+    width: '100%',
+    height: 54,
+    backgroundColor: '#ff4b67',
+    borderRadius: 14,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 8,
+    shadowColor: '#ff4b67',
+    shadowOpacity: 0.25,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
+  },
+
+  authPrimaryText: {
+    color: '#fff',
+    fontSize: 17,
+    fontWeight: 'bold',
+  },
+
+  authSecondaryButton: {
+    width: '100%',
+    height: 54,
+    backgroundColor: '#fff',
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: '#ff4b67',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 12,
+  },
+
+  authSecondaryText: {
+    color: '#ff4b67',
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+
+  authResetButton: {
+    marginTop: 22,
+    alignItems: 'center',
+    paddingVertical: 4,
+  },
+
+  authResetText: {
+    color: '#9AA0AA',
+    fontSize: 14,
+    fontWeight: '600',
   },
 
   inputLabel: {
@@ -2717,10 +2820,22 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     elevation: 3,
+    shadowColor: '#000',
+    shadowOpacity: 0.12,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 3 },
   },
 
   nopeButton: {
-    backgroundColor: '#ccc',
+    backgroundColor: '#fff',
+    borderWidth: 1.5,
+    borderColor: '#E3E6EA',
+  },
+
+  nopeIcon: {
+    fontSize: 30,
+    color: '#8A94A6',
+    fontWeight: 'bold',
   },
 
   likeButton: {
@@ -2731,7 +2846,7 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: '#4d8df7',
+    backgroundColor: '#12B5A6',
   },
 
   undoCircleText: {
@@ -3031,8 +3146,13 @@ const styles = StyleSheet.create({
 
   topBar: {
     position: 'absolute',
-    top: 55,
-    right: 20,
+    top: 52,
+    left: 0,
+    right: 0,
+    paddingHorizontal: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     zIndex: 10,
   },
 

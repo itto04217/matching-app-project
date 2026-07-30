@@ -67,9 +67,24 @@ export default function MatchesScreen() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>マッチング一覧</Text>
+      <Text style={styles.title}>マッチ</Text>
       {matchedUsers.length === 0 ? (
-        <Text style={styles.emptyText}>まだマッチングした相手はいません。どんどんスワイプしましょう！</Text>
+        <View style={styles.emptyState}>
+          <View style={styles.emptyIconCircle}>
+            <Text style={styles.emptyIcon}>♡</Text>
+          </View>
+          <Text style={styles.emptyTitle}>まだマッチはいません</Text>
+          <Text style={styles.emptyText}>
+            気になる人にLIKEを送ってみましょう。{'\n'}
+            相手もLIKEするとマッチが成立します。
+          </Text>
+          <TouchableOpacity
+            style={styles.emptyCta}
+            onPress={() => router.navigate('/')}
+          >
+            <Text style={styles.emptyCtaText}>スワイプをはじめる</Text>
+          </TouchableOpacity>
+        </View>
       ) : (
         <FlatList
           data={matchedUsers}
@@ -109,8 +124,14 @@ export default function MatchesScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#f8f9fa', padding: 20, paddingTop: 60 },
-  title: { fontSize: 24, fontWeight: 'bold', color: '#333', marginBottom: 20, textAlign: 'center' },
-  emptyText: { color: '#888', textAlign: 'center', marginTop: 40, fontSize: 16, lineHeight: 24 },
+  title: { fontSize: 24, fontWeight: 'bold', color: '#1F2430', marginBottom: 20, textAlign: 'center' },
+  emptyState: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 30, paddingBottom: 80 },
+  emptyIconCircle: { width: 96, height: 96, borderRadius: 48, backgroundColor: '#FFE4E9', justifyContent: 'center', alignItems: 'center', marginBottom: 22 },
+  emptyIcon: { fontSize: 46, color: '#ff4b67', marginTop: -4 },
+  emptyTitle: { fontSize: 18, fontWeight: 'bold', color: '#1F2430', marginBottom: 10 },
+  emptyText: { color: '#8A94A6', textAlign: 'center', fontSize: 14, lineHeight: 22, marginBottom: 26 },
+  emptyCta: { backgroundColor: '#ff4b67', height: 50, paddingHorizontal: 30, borderRadius: 25, justifyContent: 'center', alignItems: 'center', shadowColor: '#ff4b67', shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
+  emptyCtaText: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
   matchItem: { flexDirection: 'row', backgroundColor: '#fff', padding: 15, borderRadius: 12, marginBottom: 10, alignItems: 'center', elevation: 2, shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 5 },
   avatar: { width: 60, height: 60, borderRadius: 30, backgroundColor: '#eee' },
   info: { marginLeft: 15, flex: 1 },
