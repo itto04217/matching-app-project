@@ -265,10 +265,8 @@ export default function HomeScreen() {
 
   const registerForPushNotificationsAsync =
     async (uid: string) => {
-      if (
-        Platform.OS === 'web' ||
-        !Device.isDevice
-      ) {
+      // web は expo-notifications 非対応のため対象外
+      if (Platform.OS === 'web') {
         return;
       }
 
@@ -293,6 +291,11 @@ export default function HomeScreen() {
         if (
           finalStatus !== 'granted'
         ) {
+          return;
+        }
+
+        // プッシュトークンは実機のみ取得可能（シミュレータでは取得不可）
+        if (!Device.isDevice) {
           return;
         }
 
