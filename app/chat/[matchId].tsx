@@ -1,7 +1,5 @@
-import * as Device from 'expo-device';
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
-import * as Notifications from 'expo-notifications';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import {
@@ -316,58 +314,38 @@ export default function ChatScreen() {
     senderName: string,
     text: string
   ) => {
-    const title =
-      `💬 ${senderName}さんからのメッセージ`;
-
-    const body = text;
-
-    if (
-      !expoPushToken ||
-      Platform.OS === 'web' ||
-      !Device.isDevice
-    ) {
-      if (Platform.OS === 'web') {
-        alert(`🔔 通知: ${title}\n${body}`);
-        return;
-      }
-
-      await Notifications.scheduleNotificationAsync({
-        content: {
-          title,
-          body,
-          sound: 'default',
-          data: {
-            screen: 'chat',
-            matchId,
-          },
-        },
-        trigger: null,
-      });
-
+    // 相手が通知トークンを持っている場合のみ、相手へリモート通知を送る。
+    // トークンが無い（＝相手が受け取れない）ときは何もしない。
+    // 送信者自身にはローカル通知を出さない。
+    if (!expoPushToken) {
       return;
     }
 
-    await fetch(
-      'https://exp.host/--/api/v2/push/send',
-      {
-        method: 'POST',
-        headers: {
-          Accept: 'application/json',
-          'Accept-encoding': 'gzip, deflate',
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          to: expoPushToken,
-          sound: 'default',
-          title,
-          body,
-          data: {
-            screen: 'chat',
-            matchId,
+    try {
+      await fetch(
+        'https://exp.host/--/api/v2/push/send',
+        {
+          method: 'POST',
+          headers: {
+            Accept: 'application/json',
+            'Accept-encoding': 'gzip, deflate',
+            'Content-Type': 'application/json',
           },
-        }),
-      }
-    );
+          body: JSON.stringify({
+            to: expoPushToken,
+            sound: 'default',
+            title: `💬 ${senderName}さんからのメッセージ`,
+            body: text,
+            data: {
+              screen: 'chat',
+              matchId,
+            },
+          }),
+        }
+      );
+    } catch (error) {
+      console.error('通知送信エラー:', error);
+    }
   };
 
   const renderMessage = ({
@@ -462,6 +440,7 @@ export default function ChatScreen() {
           title: partnerName
             ? `${partnerName}さん`
             : 'チャット',
+          headerBackTitle: 'マッチ',
           headerStyle: {
             backgroundColor: '#fff',
           },
