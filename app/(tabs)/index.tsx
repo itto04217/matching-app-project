@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import * as ImagePicker from 'expo-image-picker';
 import * as Notifications from 'expo-notifications';
@@ -299,8 +300,18 @@ export default function HomeScreen() {
           return;
         }
 
+        // EAS の projectId を明示（開発ビルドでのトークン取得に必要）
+        const projectId =
+          Constants.expoConfig?.extra?.eas
+            ?.projectId ??
+          Constants.easConfig?.projectId;
+
         const tokenResponse =
-          await Notifications.getExpoPushTokenAsync();
+          await Notifications.getExpoPushTokenAsync(
+            projectId
+              ? { projectId }
+              : undefined
+          );
 
         await updateDoc(
           doc(db, 'users', uid),

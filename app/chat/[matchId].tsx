@@ -184,6 +184,7 @@ export default function ChatScreen() {
       await updateDoc(doc(db, 'matches', matchId), {
         lastMessage: text,
         lastMessageAt: serverTimestamp(),
+        lastMessageSenderId: user.uid,
       });
 
       await sendPushNotification(
@@ -290,6 +291,7 @@ export default function ChatScreen() {
     await updateDoc(doc(db, 'matches', matchId), {
       lastMessage: '📷 写真',
       lastMessageAt: serverTimestamp(),
+      lastMessageSenderId: user.uid,
     });
 
     await sendPushNotification(
